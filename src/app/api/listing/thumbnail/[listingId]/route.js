@@ -13,11 +13,13 @@ export const POST = async (req, { params }) => {
 		const file = formData.get("file")
 		if (!file) throw new Error({ error: "No files received." })
 
-		const updatedUrl = await s3Module.uploadFile(file, listingId)
+		const updatedResults = await s3Module.uploadFile([file], listingId)
+		const updatedUrl = updatedResults?.[0]?.url
 
 		const currentUrl = (await listingModel.findById(listingId, { thumbnail: 1 }))?.thumbnail
 
-		if (currentUrl && updatedUrl !== updatedUrl) await s3Module.deleteFile(currentUrl)
+		if (currentUrl && updatedUrl && currentUrl !== updatedUrl)
+			await s3Module.deleteFile(currentUrl)
 
 		await listingModel.findByIdAndUpdate(new Types.ObjectId(listingId), {
 			thumbnail: updatedUrl,
